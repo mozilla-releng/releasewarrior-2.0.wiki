@@ -71,7 +71,14 @@ Examples
 
 ### How
 
-* If we've run both a `promote` and `push`, find the decision `taskId`, the promote `taskId`, and the push `taskId`, eg look at the `Relpro` tasks on the `Gecko Decision Task opt` line in treeherder, and check the `release_promotion_flavor` on each. Then:
+* If we've run both a `promote` and `push`, find the following task IDs:
+  * The decision taskId ('D' task in 'Gecko Decision Task opt' line in treeherder)
+  * The push taskId - This is the 'Action: Release Promotion' task that created the 'push to CDNs' graph.
+  * The release promotion taskId - This is the 'Action: Release Promotion' task that creates the release promotion graph, the bigger of the two.
+
+For 'Action: Release Promotion' tasks, look for the 'Relpro' task in the 'Gecko Decision Task opt' line in treeherder and check the `release_promotion_flavor` on each.
+
+Then:
 
 ```bash
 # ship action, after having run both promote and push (RC behavior)
