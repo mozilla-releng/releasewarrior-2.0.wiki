@@ -75,7 +75,7 @@ There are a few more other places where access is needed (such as [bouncer](http
 
 This is the wiki for ReleaseWarrior! It helps us keep track of the releases in flight and generating the post-mortem.
 
-- Clone [releasewarrior](https://github.com/mozilla/releasewarrior-2.0/) 
+- Clone [releasewarrior](https://github.com/mozilla-releng/releasewarrior-2.0/) 
 - Create and activate a Python 3 [virtual environment](https://virtualenv.pypa.io/en/stable/)
 - `python setup.py develop`
 
