@@ -75,9 +75,7 @@ There are a few more other places where access is needed (such as [bouncer](http
 
 This is the wiki for ReleaseWarrior! It helps us keep track of the releases in flight and generating the post-mortem.
 
-- Clone [releasewarrior](https://github.com/mozilla/releasewarrior/) 
-- Create and activate a Python [virtual environment](https://virtualenv.pypa.io/en/stable/)
-- `python setup.py develop`
+See [the releasewarrior repo](https://github.com/mozilla-releng/releasewarrior-2.0/#installing) for instructions on installation and configuration
 
 The `release` command should now be available inside your virtual environment. Other wiki pages will explain how to use it.
 

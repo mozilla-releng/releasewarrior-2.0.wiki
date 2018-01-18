@@ -71,7 +71,14 @@ Examples
 
 ### How
 
-* If we've run both a `promote` and `push, find the decision `taskId`, the promote `taskId`, and the push `taskId`:
+* If we've run both a `promote` and `push`, find the following task IDs:
+  * The decision taskId ('D' task in 'Gecko Decision Task opt' line in treeherder)
+  * The push taskId - This is the 'Action: Release Promotion' task that created the 'push to CDNs' graph.
+  * The release promotion taskId - This is the 'Action: Release Promotion' task that creates the release promotion graph, the bigger of the two.
+
+For 'Action: Release Promotion' tasks, look for the 'Relpro' task in the 'Gecko Decision Task opt' line in treeherder and check the `release_promotion_flavor` on each.
+
+Then:
 
 ```bash
 # ship action, after having run both promote and push (RC behavior)
@@ -109,7 +116,11 @@ After the scheduled change has been created by the "updates" task, and prior to 
 
 ### How
 
-Using the Balrog Scheduled Changes UI: <https://aus4-admin.mozilla.org/rules/scheduled_changes>
+* In context of the other rules, eg
+    * Firefox release: <https://aus4-admin.mozilla.org/rules?product=Firefox&channel=release>
+    * Firefox beta: <https://aus4-admin.mozilla.org/rules?product=Firefox&channel=beta>
+    * DevEdition: <https://aus4-admin.mozilla.org/rules?product=Firefox&channel=aurora>
+* Or using the Balrog Scheduled Changes UI: <https://aus4-admin.mozilla.org/rules/scheduled_changes>
 
 Update releasewarrior:
 ```sh
