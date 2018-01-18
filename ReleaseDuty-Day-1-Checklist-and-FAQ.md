@@ -91,6 +91,17 @@ Release tasks are usually run through [Taskcluster](https://docs.taskcluster.net
 - `taskcluster signin` - this will open a browser window and allow you to get temporary client credentials. By default this is valid for 24 hours. **The command will display two `export` commands you must copy/paste into your shell**
 - Familiarise yourself with the subcommands, starting with `taskcluster help`
 
+### Firefox bookmarks
+
+These bookmarklets should help you view tasks and taskgroups in Firefox.
+
+* Go to Bookmarks -> Show All Bookmarks
+* Gear symbol -> New Bookmark
+* Name: `task inspector` Location: [https://tools.taskcluster.net/tasks/%s](https://tools.taskcluster.net/tasks/%s) ; Keyword: `task`
+* Name: `taskgroup inspector` Location: [https://tools.taskcluster.net/groups/%s](https://tools.taskcluster.net/groups/%s) ; Keyword: `taskgroup`
+
+Now if you go to your URL bar, you can type `task TASKID` or `taskgroup TASKGROUPID` and you'll go to that task or taskgroup in the inspector.
+
 ## After ReleaseDuty
 
 After your tour of releaseduty, it's customary to spend 1-2 weeks fixing release automation issues. Check the  [Release Automation Improvements trello board](https://trello.com/b/BqnBcfXX/release-automation-improvements) trello board for ideas of what to work on and to add new items as you discover them.
