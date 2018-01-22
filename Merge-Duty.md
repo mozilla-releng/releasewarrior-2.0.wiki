@@ -143,24 +143,6 @@ python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/bump
 ```
 1. Verify new changesets popped on https://hg.mozilla.org/releases/mozilla-esr`$ESR_VERSION`/pushloghtml
 
-### Uplift locales - **TODO: still required?**
-
-1. There are several tens of repos to upgrade. Using an external machine saves time.  You need access to ffxbld_rsa, so probably use a buildbot master; **Do not copy ffxbld_rsa around!**
-
-```sh
-ssh buildbot-master01.bb.releng.use1.mozilla.com
-screen
-sudo su - cltbld
-mkdir l10n && cd l10n
-wget https://hg.mozilla.org/build/braindump/raw-file/default/releases-related/beta2release_l10n.sh
-chmod 755 beta2release_l10n.sh
-export SSH_KEY=/home/cltbld/.ssh/ffxbld_rsa
-./beta2release_l10n.sh 2>&1 | tee -a l10n.log  # Can be rerun. Cloned locales are skipped. If a locale failed pushing, delete the repo.
-# after you're done, clean up
-cd
-rm -rf l10n
-```
-
 ### It's done!
 
 1. Reply to the migration request with the template:
