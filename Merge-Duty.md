@@ -5,22 +5,17 @@ DevEdition, Beta and Release Candidate releases are built from the [mozilla-beta
 
 How are those repositories kept in sync? That's MergeDuty. You will be merging repositories to create new beta, release candidates, releases and extended support releases.
 
-# Tasks
+# Overview
+MergeDuty consists of multiple separate days of work. Each day you must perform several sequential tasks. The days are spread out over nearly three weeks.
 
-MergeDuty consists of roughly 4 individual days of work. Each day you must perform several sequential tasks. The 4 days are spread out over about 18 days in total.
-
-## Terminology
-
-* Merge Prep Day: day we prepare for the upcoming 'Release Merge Day' and 'Stabilizing Branch Merge Day'
-  * When: day 1, usually a Monday and one week before 'Release Merge Day'
-* Release Merge Day: day we merge csets from 'mozilla-beta -> mozilla-release'
-  * When: day 7, usually a Monday and one week before 'Stabilizing Branch Merge Day'
-* Stabilizing Branches Merge Day: day we merge csets from 'mozilla-central -> mozilla-beta'
-  * When: day 14, usually a Monday and one day before 'Release Day'
-* Release Day: official day of release
-  * When: day 15, usually a Tuesday
-* Unthrottle/Reopen Day: day we reopen mozilla-beta
-  * When: day 18, usually Friday
+The process usually operates like this:
+* A few days before the merge, do the prep work
+* mozilla-beta merges to mozilla-release
+* mozilla-esr gets version bumped
+* mozilla-central merges to mozilla-beta, perhaps several times during the release cycle.
+* Devedition go-to-build
+* mozilla-central merges to mozilla-beta for the last time
+* Firefox Beta go-to-build
 
 ## Requirements
 
@@ -36,23 +31,32 @@ graphlog=
 1. If not using the AWS instance, have your computer wired to a stable Internet connection (several gecko clones and huge pushes are planned).
 1. File a merge day bug, if it's not done already. [Example](https://bugzilla.mozilla.org/show_bug.cgi?id=1123369).
 
-## Day 1 - Prep day #1
+# Tasks
 
-1. Make sure you have a fresh copy of [buildbot-configs](https://hg.mozilla.org/build/buildbot-configs/)
+## Prep day #1
+
+1. Clean up any old merge day clones and working directories.
+
+2. Make sure you have a fresh copy of [buildbot-configs](https://hg.mozilla.org/build/buildbot-configs/)
 ```sh
 hg clone ssh://hg.mozilla.org/build/buildbot-configs/
 ```
+OR if you already have a clone
+```sh
+cd buildbot-configs
+hg pull && hg update
+```
 
-2. On the merge day bug, create two patches to bump [gecko_versions.json](https://dxr.mozilla.org/build-central/source/buildbot-configs/mozilla/gecko_versions.json). Get them reviewed but **don't land them yet**. Note that reviewboard can't land on buildbot-configs, you will need to push changes manually.
-   * patch 1: bump the version for **only mozilla-release**. It will serve Firefox's release candidate. [Example](https://reviewboard.mozilla.org/r/162518/diff/1#index_header).
-   * patch 2: bump the remaining branches. This includes mozilla-beta, mozilla-central and comm-beta branches. [Example](https://bug1369535.bmoattachments.org/attachment.cgi?id=8892412).
+3. On the merge day bug, create two patches to bump [gecko_versions.json](https://dxr.mozilla.org/build-central/source/buildbot-configs/mozilla/gecko_versions.json). Get them reviewed but **don't land them yet**. Note that reviewboard can't land on buildbot-configs, you will need to push changes manually.
+   * patch 1: bump the version for **mozilla-release** and **mozilla-beta**. The mozilla-release version will serve Firefox's release candidate. [Example](https://bugzilla.mozilla.org/show_bug.cgi?id=1412962#c14).
+   * patch 2: bump mozilla-central. [Example](https://bugzilla.mozilla.org/show_bug.cgi?id=1412962#c15).
 
 4. Do a no-op trial run of the mozilla-beta -> mozilla-release migration:
 ```sh
 mkdir -p merge_day
 cd merge_day
 wget https://hg.mozilla.org/build/tools/raw-file/default/buildfarm/utils/archiver_client.py
-python archiver_client.py mozharness --destination mozharness-central --repo mozilla-central --rev default --debug  # Central must be used against every branch
+python archiver_client.py mozharness --destination mozharness-central --repo mozilla-central --rev default --debug  # mozharness-central must be used against every branch
 python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/beta_to_release.py
  ```
 
@@ -61,12 +65,26 @@ python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/beta
 hg -R build/mozilla-release diff
 ```
 
-## Day 7 - Release Merge Day
+6. Do a no-op trial run of the central->beta merge
+```sh
+mkdir -p merge_day_c2b  # A different directory is recommended to avoid conflicts.
+cd merge_day_c2b
+wget https://hg.mozilla.org/build/tools/raw-file/default/buildfarm/utils/archiver_client.py
+python archiver_client.py mozharness --destination mozharness-central --repo mozilla-central --rev default --debug  # mozharness-central must be used against every branch
+python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/central_to_beta.py
+```
 
-### Reconfigs part 1
+7. This should also have generated changes:
+```sh
+hg -R build/mozilla-release diff
+```
+
+## Release Merge Day
+
+### Re-configs part 1
 
 1. Look at the merge day bug and see if patches need to land at this stage.
-1. Land "patch 1" (the mozilla-release only version bump) to `default` branch, wait for tests to run and confirm they pass in `#releng`
+1. Land "patch 1" (the mozilla-release/mozilla-beta version bump) to `default` branch of buildbot-configs and wait for tests to run and confirm they pass in `#releng`
 1. The reconfiguration is triggered by a cron job every hour exactly on the hour (`0 * * * *` in crontab). Your options are:
    * Wait for the reconfig to happen via cron.
    * Ask buildduty to manually trigger it.
@@ -76,7 +94,7 @@ hg -R build/mozilla-release diff
 ### Merge beta to release
 
 1. [Close mozilla-beta](https://mozilla-releng.net/treestatus/show/mozilla-beta). Check "Remember this change to undo later". Please enter a good message as the reason for the closure, such as "Mergeduty - closing beta for VERSION RC week"
-1. Run the [no-op trial run](#day-1---merge-prep-day) one more time, and show the diff to your co-releaseduty.
+1. Run the [no-op trial run](#prep-day-#1) one more time, and show the diff to another person on releaseduty.
 1. The diff for `release` should be fairly similar to [this](https://hg.mozilla.org/releases/mozilla-release/rev/70e32e6bf15e), with updated branding as well as the version change.
 1. Push your changes:
 ```sh
@@ -84,11 +102,33 @@ python mozharness-central/scripts/merge_day/gecko_migration.py \
   -c selfserve/production.py -c merge_day/beta_to_release.py \
   --create-virtualenv --commit-changes --push
 ```
-:warning: If an issue comes up during this phase, you may not be able to ran this command (or the no-op one) correctly. You may need to publicly backout some tags/changesets to get back in a known state.
+:warning: If an issue comes up during this phase, you may not be able to run this command (or the no-op one) correctly. You may need to publicly backout some tags/changesets to get back in a known state.
 1. Upon pushing, `beta` should get a version bump consisting of a `commit` like [this](https://hg.mozilla.org/releases/mozilla-beta/rev/52cefa439a7d) and a `tag` like [this](https://hg.mozilla.org/releases/mozilla-beta/rev/907a3a5c6fed)
 1. Verify changesets are visible on [hg pushlog](https://hg.mozilla.org/releases/mozilla-release/pushloghtml) and [Treeherder]( https://treeherder.mozilla.org/#/jobs?repo=mozilla-release). It may take a couple of minutes to appear.
 
-### Bump ESR version
+### Merge central to beta
+
+1. Make sure you're up-to-date with tip of `central`
+```sh
+# go to merge_day directory, created on day 1. This is likely a different directory to the beta->release one.
+python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/central_to_beta.py
+```
+1. The script should have created a diff:
+```sh
+hg -R build/mozilla-beta diff
+```
+1. Show the diff to another releaseduty colleague for review
+1. The diff for `beta` should be fairly similar to [this](https://hg.mozilla.org/releases/mozilla-beta/rev/2191d7f87e2e)
+1. Push your changes:
+```sh
+python mozharness-central/scripts/merge_day/gecko_migration.py \
+  -c selfserve/production.py -c merge_day/central_to_beta.py \
+  --create-virtualenv --commit-changes --push
+```
+1. Upon pushing, `central` should get a version bump consisting of a `commit` like [this](https://hg.mozilla.org/mozilla-central/rev/52285ea5e54c) and a `tag` like [this](https://hg.mozilla.org/mozilla-central/rev/d6c0df73518b)
+1. Verify changesets are visible on [hg pushlog](https://hg.mozilla.org/releases/mozilla-beta/pushloghtml) and [Treeherder]( https://treeherder.mozilla.org/#/jobs?repo=mozilla-beta). It may take a couple of minutes to appear.
+
+### Bump ESR version, if required.
 
 Note: you may have 1 or 2 ESRs to bump.
 
@@ -103,7 +143,7 @@ python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/bump
 ```
 1. Verify new changesets popped on https://hg.mozilla.org/releases/mozilla-esr`$ESR_VERSION`/pushloghtml
 
-### Uplift locales
+### Uplift locales - **TODO: still required?**
 
 1. There are several tens of repos to upgrade. Using an external machine saves time.  You need access to ffxbld_rsa, so probably use a buildbot master; **Do not copy ffxbld_rsa around!**
 
@@ -125,6 +165,7 @@ rm -rf l10n
 
 1. Reply to the migration request with the template:
 
+**TODO: Email template stale, mention central->beta**
 ```
 This is now complete:
 * mozilla-beta is merged to mozilla-release, new version is XX.Y
@@ -133,45 +174,27 @@ This is now complete:
 * beta will stay closed until next Monday
 ```
 
-## Day 11 - Prep day #2
-1. Similar to prep day #1 (you may need to redownload `mozharness-central`):
-```sh
-# go to merge_day directory, created on day 1
-python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/central_to_beta.py
-```
+## mozilla-central -> mozilla-beta merges after the first
 
-## Day 14 - Stabilizing Branches Merge Day
+Perform a normal 'hg merge', or ask the sheriffs to do it.
 
-### Reconfigs part 2
+## Stabilizing Branches Merge Day
+
+### Re-configuration part 2
 
 1. Do the same things as part 1, except you should land "patch 2" instead.
 
 ### Merge central to beta
 
-It's almost identical to beta to release:
+This should be a normal 'hg merge', or you can ask the sheriffs to do the merge.
 
-1. Ping l10n folks in `#releng` (usually `Pike`) and send them a heads-up that we're about to perform the merge so that they can coordinate and sync timing of the l10n side of things
-1. Make sure you're up-to-date with tip of `central`
-```sh
-# go to merge_day directory, created on day 1
-python mozharness-central/scripts/merge_day/gecko_migration.py -c merge_day/central_to_beta.py
-```
-1. The script should have created a diff:
-```sh
-hg -R build/mozilla-beta diff
-```
-1. Show the diff to your co-releaseduty for review
-1. The diff for `beta` should be fairly similar to [this](https://hg.mozilla.org/releases/mozilla-beta/rev/2191d7f87e2e)
-1. Push your changes:
-```sh
-python mozharness-central/scripts/merge_day/gecko_migration.py \
-  -c selfserve/production.py -c merge_day/central_to_beta.py \
-  --create-virtualenv --commit-changes --push
-```
-1. Upon pushing, `central` should get a version bump consisting of a `commit` like [this](https://hg.mozilla.org/mozilla-central/rev/52285ea5e54c) and a `tag` like [this](https://hg.mozilla.org/mozilla-central/rev/d6c0df73518b)
-1. Verify changesets are visible on [hg pushlog](https://hg.mozilla.org/releases/mozilla-beta/pushloghtml) and [Treeherder]( https://treeherder.mozilla.org/#/jobs?repo=mozilla-beta). It may take a couple of minutes to appear.
+### Tag central and bump versions
 
-### Run the l10n bumper
+A new tag is needed to specify the end of the nightly cycle, for instance: [FIREFOX_NIGHTLY_57_END](https://hg.mozilla.org/mozilla-central/rev/1ca411f5e97b). 
+
+Then you have to clobber and bump versions in m-c, just [like the following](https://hg.mozilla.org/mozilla-central/rev/835a92b19e3d).
+
+### Run the l10n bumper - **TODO: still required?**
 
 1. run l10n-bumper against beta
 ```
@@ -182,14 +205,14 @@ python2.7 mozharness/scripts/l10n_bumper.py -c mozharness/configs/l10n_bumper/mo
 ```
 1. Ping l10n folks in `#releng` (usually `Pike`) and send them a heads-up that RelEng side of migration is completed
 
-### Trigger new nightlies
+### Trigger new nightlies  - **TODO: move to first merge day?**
 
 1. Trigger nightlies for central. This can be done by:
     1. trigger [nightly-desktop/mozilla-central](https://tools.taskcluster.net/hooks/#project-releng/nightly-desktop%252fmozilla-central) hook
     1. trigger [nightly-fennec/mozilla-central](https://tools.taskcluster.net/hooks/#project-releng/nightly-fennec%252fmozilla-central) hook
 1. Tell sheriffs this migration is done either by popping a short message in #sheriffs or ping the `<handle>|sheriffduty` person from #releng.
 
-### Update wikis
+### Update wikis  - **TODO: move to first merge day?**
 
 1. Updating is done automatically with the proper scripts at hand:
 ```sh
@@ -210,7 +233,7 @@ NEW_ESR_VERSION=52  # Only if a new ESR comes up (for instance 52.0esr)
     * [The next merge date](https://wiki.mozilla.org/index.php?title=Template:FIREFOX_MERGE_DATE)
     * [The current cycle](https://wiki.mozilla.org/index.php?title=Template:CURRENT_CYCLE)
 
-### Send merge completion email
+### Send merge completion email - **TODO: When should this be sent? After the first merge?**
 
 Reply to the "please merge m-c => m-b" email. **Please make sure you CC** `thunderbird-drivers@mozilla.org` and `sheriffs@mozilla.org`.  The content should be like:
 ```
@@ -223,7 +246,7 @@ Gecko version in bouncer for nightlies will be updated tomorrow
 Entries in the wiki have been also updated.
 ```
 
-### Bump bouncer versions
+### Bump bouncer versions **TODO: When? After the first merge?**
 
 1. When we have good nightlies from `mozilla-central` with the new version, update the [bouncer](https://bounceradmin.mozilla.com) locations to reflect the new version for following aliases:
     1. [firefox-nightly-latest](https://bounceradmin.mozilla.com/admin/mirror/location/?product__id__exact=2005)
@@ -280,12 +303,14 @@ bash end_to_end_reconfig.sh -b -w <(gpg -d ~/merge_duty/reconfig.source.sh.gpg) 
 :warning: You may be prompted for your gpg key to decrypt the file, but end_to_end_reconfig.sh won't wait. Ensure your password is cached.
 
 
+# Changes from 57 onwards
+
 ## Appendix: What to do if RelMan asks 1 release to be on 2 trains at the same time
 
 Firefox 57 was atypical: Release Management wanted it to be on both mozilla-central and mozilla-beta. The goal was to ship DevEdition 1 week before the planned merge day. This meant Releng had to:
 1. Merge m-b => m-r (regular merge per the documentation above)
 1. Merge m-c => m-b but leave m-c as is (more details below).
-1. Tag m-c to tell the beta cycle started
+1. Tag m-c to say the beta cycle has started
 1. Ask sheriffs to create a relbranch in m-b, so the last Fennec beta (56.0b13) could ship in the meantime.
 1. Once RelMan wants to bump Nightly's version number, bump and tag central.
 
