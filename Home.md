@@ -29,4 +29,4 @@ and this is usually a specific member of Release Management.
 Details about release owners and people on release duty can be found at
 <https://wiki.mozilla.org/Release_Management/Release_owners>
 
-Known regular meetings are the Channel Meeting, every Tuesday and Thursday, and the ReleaseDuty standups
+Known regular meetings are the Channel Meeting, every Tuesday and Thursday, and the ReleaseDuty standup on Mondays.
