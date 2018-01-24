@@ -39,7 +39,7 @@ bugs found
 
 ### Finding the Action Task ID
 
-To create the publish task graph, we first need to find the task ID of the 'Action: Release Promotion' task.
+To create the ship task graph, we first need to find the task ID of the 'Action: Release Promotion' task.
 Currently the best way of finding this is to:
 
 1. Load [treeherder](https://treeherder.mozilla.org/), select the right repository, and search for `relpro`. For example, for mozilla-beta, the url would be https://treeherder.mozilla.org/#/jobs?repo=mozilla-beta&filter-searchStr=Relpro
@@ -72,10 +72,10 @@ cd /builds/releaserunner3/
 source bin/activate
 # set the action task id to the `taskId` of the `promote_fennec` relpro action
 ACTION_TASK_ID=M1QFL1R7RWCTReFLsRWmGw
-python tools/buildfarm/release/trigger_action.py --action-task-id $ACTION_TASK_ID --release-runner-config /builds/releaserunner3/release-runner.yml --action-flavor publish_fennec
+python tools/buildfarm/release/trigger_action.py --action-task-id $ACTION_TASK_ID --release-runner-config /builds/releaserunner3/release-runner.yml --action-flavor ship_fennec
 ```
 
-This will show you a task definition and ask if you want to submit it (y/n). If you're ready to publish, choose `y`. The publish action taskId will be near the bottom of the output; this taskId is also used as the task graph ID for the publish graph. 
+This will show you a task definition and ask if you want to submit it (y/n). If you're ready to ship, choose `y`. The ship action taskId will be near the bottom of the output; this taskId is also used as the task graph ID for the ship graph. 
 
 For example, the last output from `trigger_action.py` will look something like this:
 ```O - Result:
@@ -92,7 +92,7 @@ You can also see the new 'Action: Release Promotion' task on [tools.taskcluster.
 
 ### Resolve push-apk-breakpoint task
 
-In the new publish graph, there will be a task with 'push-apk-breakpoint' in the label. To push the `apk` to Google Play, we must resolve this task. 
+In the new ship graph, there will be a task with 'push-apk-breakpoint' in the label. To push the `apk` to Google Play, we must resolve this task. 
 
 1. Find the Task ID of the `push-apk-breakpoint` task using either [tools.taskcluster.net](https://tools.taskcluster.net/groups) or the taskcluster command-line:
 ```sh
@@ -102,7 +102,7 @@ taskcluster group list "${TASKGROUPID}" --all
 ```sh
 taskcluster task complete <TASKID>
 ```
-1. The rest of the publish graph should now run, and eventually complete. One of the tasks is a notification, so no email is required to be manually sent.
+1. The rest of the ship graph should now run, and eventually complete. One of the tasks is a notification, so no email is required to be manually sent.
 
 ## Update Releasewarrior
 
