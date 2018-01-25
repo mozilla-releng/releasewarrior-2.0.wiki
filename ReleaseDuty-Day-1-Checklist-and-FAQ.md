@@ -56,6 +56,10 @@ Regular meetings are a vital part of making sure all the teams are kept informed
 
 _**If you join a calendar and it's blank, you may need to delete it and get a calendar invitation from an existing subscriber**_
 
+### Documents
+
+There's a simplified documentation for mid-betas and release checklists to ease the steps needed to happen. If not already, duplicate an existing sheet in this [google docs checklist](https://docs.google.com/spreadsheets/d/1hhYtmyLc0GEk_NaK45KjRvhyppw7s7YSpC9xudaQZgo/edit#gid=1158959417) and clear out the status that was carried over from the previous release.
+
 ## Repository and Tool Access
 
 Several tools for managing releases are protected or private.
