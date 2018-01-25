@@ -71,10 +71,10 @@ Examples
 
 ### How
 
-* If we've run both a `promote` and `push`, find the following task IDs:
+* Find the following taskIds (some taskIds may be missing if multiple phases are run together, since if you say "build me a snowman head" but we're missing the torso, that action will also build the torso.)
   * The decision taskId ('D' task in 'Gecko Decision Task opt' line in treeherder)
-  * The push taskId - This is the 'Action: Release Promotion' task that created the 'push to CDNs' graph.
-  * The release promotion taskId - This is the 'Action: Release Promotion' task that creates the release promotion graph, the bigger of the two.
+  * The push taskId ('push_<product>' task in 'Gecko Decision Task opt' line in treeherder) task that created the 'push to CDNs' graph.
+  * The release promotion taskId  ('promote_<product>' task in 'Gecko Decision Task opt' line in treeherder) task that creates the release promotion graph, the bigger of the two.
 
 For 'Action: Release Promotion' tasks, look for the 'Relpro' task in the 'Gecko Decision Task opt' line in treeherder and check the `release_promotion_flavor` on each.
 
