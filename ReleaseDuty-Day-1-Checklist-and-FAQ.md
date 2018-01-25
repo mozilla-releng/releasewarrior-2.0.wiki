@@ -98,6 +98,8 @@ These bookmarklets should help you view tasks and taskgroups in Firefox.
 * Gear symbol -> New Bookmark
 * Name: `task inspector` Location: [https://tools.taskcluster.net/tasks/%s](https://tools.taskcluster.net/tasks/%s) ; Keyword: `task`
 * Name: `taskgroup inspector` Location: [https://tools.taskcluster.net/groups/%s](https://tools.taskcluster.net/groups/%s) ; Keyword: `taskgroup`
+* Name: `stop` Location: `javascript:stop();`
+  * This can be used to stop further loading in the Task Group Inspector. It shouldn't be used when actively monitoring (ie: watching for failures), but it can greatly speed things up if you're using it for other reasons. Be sure to wait for the initial tasks to load before you use it.
 
 Now if you go to your URL bar, you can type `task TASKID` or `taskgroup TASKGROUPID` and you'll go to that task or taskgroup in the inspector.
 
