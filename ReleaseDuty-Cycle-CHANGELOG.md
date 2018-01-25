@@ -29,7 +29,7 @@ Every time a new releaseduty cycle begings, new RelEng people are (re)ramping up
 
 ### Removed
 - The use of old [releasewarrior](https://github.com/mozilla/releasewarrior/)
-- dropped need for QE support 
+- dropped the need for QE signoffs in Balrog  
 
 ## During 57.0 >= 2017-09-27
 
