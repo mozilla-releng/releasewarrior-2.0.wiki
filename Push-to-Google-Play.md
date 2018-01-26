@@ -39,26 +39,14 @@ bugs found
 
 ### Finding the Action Task ID
 
-To create the ship task graph, we first need to find the task ID of the 'Action: Release Promotion' task.
-Currently the best way of finding this is to:
+* Find the `hg revision` of the release, and copy it.
 
-1. Load [treeherder](https://treeherder.mozilla.org/), select the right repository, and search for `relpro`. For example, for mozilla-beta, the url would be https://treeherder.mozilla.org/#/jobs?repo=mozilla-beta&filter-searchStr=Relpro
-1. There may be multiple listed, for each push. For every task you find, select it, `Inspect Task`, and look in `Task Details`
-1. In the `Extra` field there will be an `input` field, such as this one:
-```json
-      "input": {
-        "release_promotion_flavor": "promote_fennec",
-        "build_number": 1,
-        "next_version": "58.0b6",
-        "previous_graph_ids": [
-          "DwkfS3QwT7ye4-I96AYSLg"
-        ]
-      },
-``` 
-1. If the `release_promotion_flavor` is correct, the `build_number` is what we expect from `release status`, and the `next_version` does describe what the version after this one will be, that's the right task. If not, move to the next one.
-1. Record the task ID of the action task, ready for use in the next step, where `ACTION_TASK_ID` is found.
+* Run gather_tasks.py from releasewarrior-2.0's scripts directory.
 
-
+```sh
+export REV=.. # Revision from above
+python ./scripts/get_graphids.py --output export --revision ${REV}
+```
 
 ### Creating the release promotion graph
 
@@ -70,9 +58,16 @@ ssh buildbot-master85.bb.releng.scl3.mozilla.com
 sudo su - cltbld
 cd /builds/releaserunner3/
 source bin/activate
-# set the action task id to the `taskId` of the `promote_fennec` relpro action
+# paste the export line from above, you should have found a
+# decision taskid, and a promote taskid, and a push taskid.
+#   export DECISION_TASK_ID=...
+#   export PROMOTE_TASK_ID=...
+#   export SHIP_TASK_ID=...
 ACTION_TASK_ID=M1QFL1R7RWCTReFLsRWmGw
-python tools/buildfarm/release/trigger_action.py --action-task-id $ACTION_TASK_ID --release-runner-config /builds/releaserunner3/release-runner.yml --action-flavor ship_fennec
+python tools/buildfarm/release/trigger_action.py \
+    ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
+    --release-runner-config /builds/releaserunner3/release-runner.yml \
+    --action-flavor ship_fennec
 ```
 
 This will show you a task definition and ask if you want to submit it (y/n). If you're ready to ship, choose `y`. The ship action taskId will be near the bottom of the output; this taskId is also used as the task graph ID for the ship graph. 

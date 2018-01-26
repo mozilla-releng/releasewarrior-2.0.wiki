@@ -32,7 +32,14 @@ Note: If they do not explicitly ask for `release-cdntest` it is okay to assume i
 
 ### How
 
-* Find the `promote` release promotion task, and copy its `taskId`.
+* Find the `hg revision` of the release, and copy it.
+
+* Run gather_tasks.py from releasewarrior-2.0's scripts directory.
+
+```sh
+export REV=.. # Revision from above
+python ./scripts/get_graphids.py --output export --revision ${REV}
+```
 
 * For now, we have to ssh to bm85 to generate the push graph.
 
@@ -41,10 +48,15 @@ ssh buildbot-master85.bb.releng.scl3.mozilla.com
 sudo su - cltbld
 cd /builds/releaserunner3/
 source bin/activate
-# set the action task id to the taskId of the promotion relpro action
-PROMOTE_TASK_ID=M1QFL1R7RWCTReFLsRWmGw
+# paste the export line from above, you should have found at least
+# a promote taskid.
+#   export DECISION_TASK_ID=...
+#   export PROMOTE_TASK_ID=...
 ACTION_FLAVOR=push_firefox  # For devedition, use push_devedition
-python tools/buildfarm/release/trigger_action.py --action-task-id $PROMOTE_TASK_ID --release-runner-config /builds/releaserunner3/release-runner.yml --action-flavor $ACTION_FLAVOR
+python tools/buildfarm/release/trigger_action.py \
+    ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
+    --release-runner-config /builds/releaserunner3/release-runner.yml \
+    --action-flavor ${ACTION_FLAVOR}
 # This will output the task definition and ask if you want to proceed.
 ```
   * The `taskId` of the action task will the `taskGroupId` of the next graph.
@@ -71,14 +83,16 @@ Examples
 
 ### How
 
-* Find the following taskIds (some taskIds may be missing if multiple phases are run together, since if you say "build me a snowman head" but we're missing the torso, that action will also build the torso.)
-  * The decision taskId ('D' task in 'Gecko Decision Task opt' line in treeherder)
-  * The push taskId ('push_<product>' task in 'Gecko Decision Task opt' line in treeherder) task that created the 'push to CDNs' graph.
-  * The release promotion taskId  ('promote_<product>' task in 'Gecko Decision Task opt' line in treeherder) task that creates the release promotion graph, the bigger of the two.
+* Find the `hg revision` of the release, and copy it.
 
-For 'Action: Release Promotion' tasks, look for the 'Relpro' task in the 'Gecko Decision Task opt' line in treeherder and check the `release_promotion_flavor` on each.
+* Run gather_tasks.py from releasewarrior-2.0's scripts directory.
 
-Then:
+```sh
+export REV=.. # Revision from above
+python ./scripts/get_graphids.py --output export --revision ${REV}
+```
+
+* Then:
 
 ```bash
 # ship action, after having run both promote and push (RC behavior)
@@ -86,12 +100,18 @@ ssh buildbot-master85.bb.releng.scl3.mozilla.com
 sudo su - cltbld
 cd /builds/releaserunner3/
 source bin/activate
-PUSH_TASK_ID=Xiz4JZ20SwijU7bXrbVOaw
+# paste the export line from above, you should have found a
+# decision taskid, and a promote taskid, and a push taskid.
+#   export DECISION_TASK_ID=...
+#   export PROMOTE_TASK_ID=...
+#   export SHIP_TASK_ID=...
 ACTION_FLAVOR=ship_firefox  # or ship_devedition or ship_fennec
-PROMOTE_TASK_ID=Iym4bESbSqyrA8M2TsxAiw
-# use the decision task id *of the revision you want to use to push and ship with*
-DECISION_TASK_ID=VXZvAlW5TMy078ekVwpl_A
-python tools/buildfarm/release/trigger_action.py --action-task-id $PUSH_TASK_ID --decision-task-id $DECISION_TASK_ID --previous-graph-ids $PROMOTE_TASK_ID --release-runner-config /builds/releaserunner3/release-runner.yml --action-flavor $ACTION_FLAVOR
+python tools/buildfarm/release/trigger_action.py \
+    ${PUSH_TASK_ID+--action-task-id ${PUSH_TASK_ID}} \
+    ${DECISION_TASK_ID+--decision-task-id ${DECISION_TASK_ID}} \
+    ${PROMOTE_TASK_ID+--previous-graph-ids ${PROMOTE_TASK_ID}} \
+    --release-runner-config /builds/releaserunner3/release-runner.yml \
+    --action-flavor ${ACTION_FLAVOR}
 # This will output the task definition and ask if you want to proceed.
 ```
 
