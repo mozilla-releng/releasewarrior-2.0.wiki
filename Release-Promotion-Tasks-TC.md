@@ -14,7 +14,7 @@ In the new TC release promotion for Fx59+, pushing doesn't happen automatically 
 
 ### When - b2+ betas
 
-- For beta's we want to push to releases directories as soon as the builds are ready. Relng can trigger the `push` action as soon as the `promote` action task finishes. In the future we can have this [happen automatically](https://trello.com/c/vOP7fml4/282-update-releaserunner3-to-automatically-run-the-push-flavor-rather-than-promote-for-certain-release-types). (We are also in [discussion with relman](https://bugzilla.mozilla.org/show_bug.cgi?id=1433284) about future plans around this step)
+- For beta's we want to push to releases directories as soon as the builds are ready. Relng can trigger the `push` action as soon as the `promote` action task finishes (you do not need to wait for all of the tasks in the promote phase to complete). In the future we can have this [happen automatically](https://trello.com/c/vOP7fml4/282-update-releaserunner3-to-automatically-run-the-push-flavor-rather-than-promote-for-certain-release-types). (We are also in [discussion with relman](https://bugzilla.mozilla.org/show_bug.cgi?id=1433284) about future plans around this step)
 
 ### When - releases
 
