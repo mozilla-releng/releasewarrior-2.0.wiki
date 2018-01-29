@@ -65,6 +65,8 @@ python tools/buildfarm/release/trigger_action.py \
     ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
     --release-runner-config /builds/releaserunner3/release-runner.yml \
     --action-flavor ship_fennec
+# Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
+unset ACTION_FLAVOR
 ```
 
 This will show you a task definition and ask if you want to submit it (y/n). If you're ready to ship, choose `y`. The ship action taskId will be near the bottom of the output; this taskId is also used as the task graph ID for the ship graph. 
