@@ -32,9 +32,9 @@ Note: If they do not explicitly ask for `release-cdntest` it is okay to assume i
 
 ### How
 
-* Find the `hg revision` of the release, and copy it.
+* Find the `hg revision` of the release in [Ship It](http://ship-it.mozilla.org/), and copy it.
 
-* Run gather_tasks.py from releasewarrior-2.0's scripts directory.
+* Run get_graphids.py from releasewarrior-2.0's scripts directory.
 
 ```sh
 export REV=.. # Revision from above
@@ -57,13 +57,15 @@ python tools/buildfarm/release/trigger_action.py \
     ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
     --release-runner-config /builds/releaserunner3/release-runner.yml \
     --action-flavor ${ACTION_FLAVOR}
+# Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
+unset ACTION_FLAVOR
 # This will output the task definition and ask if you want to proceed.
 ```
   * The `taskId` of the action task will the `taskGroupId` of the next graph.
 
 * Update releasewarrior:
     ```sh
-    release task ${product} ${version} --resolve mirrors
+    release task ${product} ${version} --resolve publish
     cd ../releasewarrior-data && git push
     ```
 
@@ -83,9 +85,9 @@ Examples
 
 ### How
 
-* Find the `hg revision` of the release, and copy it.
+* Find the `hg revision` of the release in [Ship It](http://ship-it.mozilla.org/), and copy it.
 
-* Run gather_tasks.py from releasewarrior-2.0's scripts directory.
+* Run get_graphids.py from releasewarrior-2.0's scripts directory.
 
 ```sh
 export REV=.. # Revision from above
@@ -104,7 +106,7 @@ source bin/activate
 # decision taskid, and a promote taskid, and a push taskid.
 #   export DECISION_TASK_ID=...
 #   export PROMOTE_TASK_ID=...
-#   export SHIP_TASK_ID=...
+#   export PUSH_TASK_ID=...
 ACTION_FLAVOR=ship_firefox  # or ship_devedition or ship_fennec
 python tools/buildfarm/release/trigger_action.py \
     ${PUSH_TASK_ID+--action-task-id ${PUSH_TASK_ID}} \
@@ -112,6 +114,8 @@ python tools/buildfarm/release/trigger_action.py \
     ${PROMOTE_TASK_ID+--previous-graph-ids ${PROMOTE_TASK_ID}} \
     --release-runner-config /builds/releaserunner3/release-runner.yml \
     --action-flavor ${ACTION_FLAVOR}
+# Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
+unset ACTION_FLAVOR
 # This will output the task definition and ask if you want to proceed.
 ```
 
