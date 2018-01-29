@@ -39,9 +39,9 @@ bugs found
 
 ### Finding the Action Task ID
 
-* Find the `hg revision` of the release, and copy it.
+* Find the `hg revision` of the release in [Ship It](http://ship-it.mozilla.org/), and copy it.
 
-* Run gather_tasks.py from releasewarrior-2.0's scripts directory.
+* Run get_graphids.py from releasewarrior-2.0's scripts directory.
 
 ```sh
 export REV=.. # Revision from above
@@ -60,10 +60,7 @@ cd /builds/releaserunner3/
 source bin/activate
 # paste the export line from above, you should have found a
 # decision taskid, and a promote taskid, and a push taskid.
-#   export DECISION_TASK_ID=...
 #   export PROMOTE_TASK_ID=...
-#   export SHIP_TASK_ID=...
-ACTION_TASK_ID=M1QFL1R7RWCTReFLsRWmGw
 python tools/buildfarm/release/trigger_action.py \
     ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
     --release-runner-config /builds/releaserunner3/release-runner.yml \
