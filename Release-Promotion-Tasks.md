@@ -65,7 +65,54 @@ unset ACTION_FLAVOR
 
 * Update releasewarrior:
     ```sh
-    release task ${product} ${version} --resolve publish
+    release task ${product} ${version} --resolve push
+    cd ../releasewarrior-data && git push
+    ```
+
+## RC ship-rc
+
+### Background
+
+The `ship-rc` phase should be triggered to push to the beta channel. This is only valid for Firefox and Fennec RC builds.
+
+### When
+
+An email will arrive to the release-signoff mailing list asking for a release to be pushed to the appropriate channel, such as 'beta' for RC releases.
+
+### How
+
+* Find the `promote_rc` graph ID in releasewarrior.
+  * Otherwise find the `promote_firefox_rc` task in Treeherder, and use its taskId.
+
+* Then:
+
+```bash
+# ship_rc action, after having run promote_rc (RC behavior)
+ssh buildbot-master85.bb.releng.scl3.mozilla.com
+sudo su - cltbld
+cd /builds/releaserunner3/
+source bin/activate
+# paste the export line from above, you should have found a
+# decision taskid, and a promote taskid, and a push taskid.
+#   export DECISION_TASK_ID=...
+#   export PROMOTE_TASK_ID=...
+ACTION_FLAVOR=ship_firefox_rc  # or ship_devedition or ship_fennec
+python tools/buildfarm/release/trigger_action.py \
+    ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
+    ${DECISION_TASK_ID+--decision-task-id ${DECISION_TASK_ID}} \
+    --release-runner-config /builds/releaserunner3/release-runner.yml \
+    --action-flavor ${ACTION_FLAVOR}
+# Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
+unset ACTION_FLAVOR
+# This will output the task definition and ask if you want to proceed.
+```
+
+  * The `taskId` of the action task will the `taskGroupId` of the next graph.
+
+* Announce to release-signoff that the release is live
+* Update releasewarrior:
+    ```sh
+    release task ${product} ${version} --resolve beta
     cd ../releasewarrior-data && git push
     ```
 
@@ -124,7 +171,7 @@ unset ACTION_FLAVOR
 * Announce to release-signoff that the release is live
 * Update releasewarrior:
     ```sh
-    release task ${product} ${version} --resolve publish
+    release task ${product} ${version} --resolve ship
     cd ../releasewarrior-data && git push
     ```
 
@@ -136,7 +183,7 @@ To guard against bad actors and compromised credentials we require that any chan
 
 ### When
 
-After the scheduled change has been created by the "updates" task, and prior to the desired release publish time
+After the scheduled change has been created by the "updates" task, and prior to the desired release push time
 
 ### How
 
