@@ -11,10 +11,10 @@
 
 1. Push artifacts to releases directory (also known as mirrors / CDN)
 2. Obtain sign-offs for changes
-3. Ship the release
+3. Publish the release
 4. Post-release steps
 
-Instructions vary slightly depending on the type of release, so please be careful when following the instructions in [[Release Promotion Tasks TC]]
+Instructions vary slightly depending on the type of release, so please be careful when following the instructions in [[Release Promotion Tasks]]
 
 ## Notes and Background
 

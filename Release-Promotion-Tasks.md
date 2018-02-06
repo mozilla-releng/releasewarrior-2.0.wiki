@@ -2,21 +2,14 @@
 
 * taskcluster-cli installed
 * releasewarrior-2.0 installed
-* ssh access to `buildbot-master85.bb.releng.scl3.mozilla.com`
 
 ## Push artifacts to releases directory
 
 ### Background
 
-`releases`, `mirrors` and `CDN` are different terms for the same concept - the CDN from which shipped releases are served.
+`releases`, `mirrors` and `CDN` are different terms for the same concept - the CDN from which published releases are served.
 
-In the new TC release promotion for Fx59+, pushing doesn't happen automatically in ship-it (yet). We can [address this](https://trello.com/c/vOP7fml4/282-update-releaserunner3-to-automatically-run-the-push-flavor-rather-than-promote-for-certain-release-types). Until then, all pushing will be manually triggered.
-
-### When - b2+ betas
-
-- For beta's we want to push to releases directories as soon as the builds are ready. Relng can trigger the `push` action as soon as the `promote` action task finishes (you do not need to wait for all of the tasks in the promote phase to complete). In the future we can have this [happen automatically](https://trello.com/c/vOP7fml4/282-update-releaserunner3-to-automatically-run-the-push-flavor-rather-than-promote-for-certain-release-types). (We are also in [discussion with relman](https://bugzilla.mozilla.org/show_bug.cgi?id=1433284) about future plans around this step)
-
-### When - releases
+### When
 
 * Release Management will send an email to the release-signoff mailing list, with a subject line of the form: `[desktop] Please push ${version} to ${channel}` 
 
@@ -30,97 +23,57 @@ Note: If they do not explicitly ask for `release-cdntest` it is okay to assume i
 
 * The build should all be green - watch for failures in the update verify tests, especially.
 
-### How
+### How - Plan A
 
-* Find the `hg revision` of the release in [Ship It](http://ship-it.mozilla.org/), and copy it.
-
-* Run get_graphids.py from releasewarrior-2.0's scripts directory.
-
-```sh
-export REV=.. # Revision from above
-python ./scripts/get_graphids.py --output export --revision ${REV}
-```
-
-* For now, we have to ssh to bm85 to generate the push graph.
-
-```
-ssh buildbot-master85.bb.releng.scl3.mozilla.com
-sudo su - cltbld
-cd /builds/releaserunner3/
-source bin/activate
-# paste the export line from above, you should have found at least
-# a promote taskid.
-#   export DECISION_TASK_ID=...
-#   export PROMOTE_TASK_ID=...
-ACTION_FLAVOR=push_firefox  # For devedition, use push_devedition
-python tools/buildfarm/release/trigger_action.py \
-    ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
-    --release-runner-config /builds/releaserunner3/release-runner.yml \
-    --action-flavor ${ACTION_FLAVOR}
-# Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
-unset ACTION_FLAVOR
-# This will output the task definition and ask if you want to proceed.
-```
-  * The `taskId` of the action task will the `taskGroupId` of the next graph.
-
+* Check the `release` command for the link to the task graph. 
+* There should be a pending task with "push to releases human decision task" in the name
+* Find the TaskID for this task, and resolve it:
+    ```sh
+    taskcluster task complete "${TASKID}"
+    ```
 * Update releasewarrior:
     ```sh
-    release task ${product} ${version} --resolve push
+    release task ${product} ${version} --resolve mirrors
     cd ../releasewarrior-data && git push
     ```
+If there is no "push to releases task" pending, check for it failing. These tasks have a deadline of **4 days** and so can expire if testing takes longer than that. If it has expired, we must start a new task graph to do these steps. Follow Plan B.
 
-## RC ship-rc
+### How - Plan B
 
-### Background
+To create the second graph:
 
-The `ship-rc` phase should be triggered to push to the beta channel. This is only valid for Firefox and Fennec RC builds.
-
-### When
-
-An email will arrive to the release-signoff mailing list asking for a release to be pushed to the appropriate channel, such as 'beta' for RC releases.
-
-### How
-
-* Find the `promote_rc` graph ID in releasewarrior.
-  * Otherwise find the `promote_firefox_rc` task in Treeherder, and use its taskId.
-
-* Then:
-
+1. Get a TaskID from any task in graph 1. Yes, any task. This will be used by graph 2 for obtaining the release version, branch, etc.
+2. Call releasetasks_graph_gen.py:
 ```bash
-# ship_rc action, after having run promote_rc (RC behavior)
-ssh buildbot-master85.bb.releng.scl3.mozilla.com
+ssh `whoami`@buildbot-master85.bb.releng.scl3.mozilla.com  # host we release-runner and you generate/submit new release promotion graphs
 sudo su - cltbld
-cd /builds/releaserunner3/
-source bin/activate
-# paste the export line from above, you should have found a
-# decision taskid, and a promote taskid, and a push taskid.
-#   export DECISION_TASK_ID=...
-#   export PROMOTE_TASK_ID=...
-ACTION_FLAVOR=ship_firefox_rc  # or ship_devedition or ship_fennec
-python tools/buildfarm/release/trigger_action.py \
-    ${PROMOTE_TASK_ID+--action-task-id ${PROMOTE_TASK_ID}} \
-    ${DECISION_TASK_ID+--decision-task-id ${DECISION_TASK_ID}} \
-    --release-runner-config /builds/releaserunner3/release-runner.yml \
-    --action-flavor ${ACTION_FLAVOR}
-# Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
-unset ACTION_FLAVOR
-# This will output the task definition and ask if you want to proceed.
+TASK_TASKID_FROM_GRAPH1={insert a taskid from any task in graph 1}
+
+# IF a release candidate
+BRANCH_CONFIG=prod_mozilla-release_firefox_rc_graph_2.yml
+# IF an ESR
+BRANCH_CONFIG=prod_mozilla-esr52_firefox_rc_graph_2.yml
+# No such config file for releases.
+
+cd /home/cltbld/releasetasks/
+git pull origin master  # make sure we are up to date. note: make sure this is on master and clean first
+cd /builds/releaserunner/tools/buildfarm/release/
+hg pull -u # make sure we are up to date. note: make sure this is on default and clean first
+source /builds/releaserunner/bin/activate
+
+# call releasetasks_graph_gen.py with --dry-run and sanity check the graph output that would be submitted
+python releasetasks_graph_gen.py --release-runner-config=../../../release-runner.yml --branch-and-product-config="/home/cltbld/releasetasks/releasetasks/release_configs/${BRANCH_CONFIG}" --common-task-id=$TASK_TASKID_FROM_GRAPH1 --dry-run
+
+# call releasetasks_graph_gen.py for reals which will submit the graph to Taskcluster
+python releasetasks_graph_gen.py --release-runner-config=../../../release-runner.yml --branch-and-product-config="/home/cltbld/releasetasks/releasetasks/release_configs/${BRANCH_CONFIG}" --common-task-id=$TASK_TASKID_FROM_GRAPH1
 ```
+* Update releasewarrior as shown in Plan A
 
-  * The `taskId` of the action task will the `taskGroupId` of the next graph.
-
-* Announce to release-signoff that the release is live
-* Update releasewarrior:
-    ```sh
-    release task ${product} ${version} --resolve beta
-    cd ../releasewarrior-data && git push
-    ```
-
-## Ship the release
+## Publish the release
 
 ### Background
 
-The `ship` phase should be triggered when the release is signed off. It runs the `update bouncer aliases`, `mark as shipped`, and `bump version` tasks.
+The `publish release human decision task` should be triggered after the release has been published in Balrog. It triggers the `update bouncer aliases`, `mark as shipped`, and `bump version` tasks.
 
 ### When
 
@@ -132,46 +85,13 @@ Examples
 
 ### How
 
-* Find the `hg revision` of the release in [Ship It](http://ship-it.mozilla.org/), and copy it.
-
-* Run get_graphids.py from releasewarrior-2.0's scripts directory.
-
-```sh
-export REV=.. # Revision from above
-python ./scripts/get_graphids.py --output export --revision ${REV}
-```
-
-* Then:
-
-```bash
-# ship action, after having run both promote and push (RC behavior)
-ssh buildbot-master85.bb.releng.scl3.mozilla.com
-sudo su - cltbld
-cd /builds/releaserunner3/
-source bin/activate
-# paste the export line from above, you should have found a
-# decision taskid, and a promote taskid, and a push taskid.
-#   export DECISION_TASK_ID=...
-#   export PROMOTE_TASK_ID=...
-#   export PUSH_TASK_ID=...
-ACTION_FLAVOR=ship_firefox  # or ship_devedition or ship_fennec
-python tools/buildfarm/release/trigger_action.py \
-    ${PUSH_TASK_ID+--action-task-id ${PUSH_TASK_ID}} \
-    ${DECISION_TASK_ID+--decision-task-id ${DECISION_TASK_ID}} \
-    ${PROMOTE_TASK_ID+--previous-graph-ids ${PROMOTE_TASK_ID}} \
-    --release-runner-config /builds/releaserunner3/release-runner.yml \
-    --action-flavor ${ACTION_FLAVOR}
-# Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
-unset ACTION_FLAVOR
-# This will output the task definition and ask if you want to proceed.
-```
-
-  * The `taskId` of the action task will the `taskGroupId` of the next graph.
-
+* Go to the task graph and find taskId of `publish release human decision task`
+* Resolve the "publish release human decision" task:
+    `taskcluster task complete <taskId>`
 * Announce to release-signoff that the release is live
 * Update releasewarrior:
     ```sh
-    release task ${product} ${version} --resolve ship
+    release task ${product} ${version} --resolve publish
     cd ../releasewarrior-data && git push
     ```
 
@@ -183,15 +103,11 @@ To guard against bad actors and compromised credentials we require that any chan
 
 ### When
 
-After the scheduled change has been created by the "updates" task, and prior to the desired release push time
+After the scheduled change has been created by the "updates" task, and prior to the desired release publish time
 
 ### How
 
-* In context of the other rules, eg
-    * Firefox release: <https://aus4-admin.mozilla.org/rules?product=Firefox&channel=release>
-    * Firefox beta: <https://aus4-admin.mozilla.org/rules?product=Firefox&channel=beta>
-    * DevEdition: <https://aus4-admin.mozilla.org/rules?product=Firefox&channel=aurora>
-* Or using the Balrog Scheduled Changes UI: <https://aus4-admin.mozilla.org/rules/scheduled_changes>
+Using the Balrog Scheduled Changes UI: <https://aus4-admin.mozilla.org/rules/scheduled_changes>
 
 Update releasewarrior:
 ```sh
