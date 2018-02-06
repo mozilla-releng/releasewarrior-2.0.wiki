@@ -1,3 +1,7 @@
+# OBSOLETE
+
+These docs are for Fx58 and before.
+
 ## Requirements
 
 * taskcluster-cli installed
