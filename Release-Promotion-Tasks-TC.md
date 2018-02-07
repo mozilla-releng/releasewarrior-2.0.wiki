@@ -59,6 +59,10 @@ python tools/buildfarm/release/trigger_action.py \
     --action-flavor ${ACTION_FLAVOR}
 # Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
 unset ACTION_FLAVOR
+# Unset the other variables as well
+unset DECISION_TASK_ID
+unset PROMOTE_TASK_ID
+unset PUSH_TASK_ID
 # This will output the task definition and ask if you want to proceed.
 ```
   * The `taskId` of the action task will be the `taskGroupId` of the next graph.
@@ -116,9 +120,12 @@ python tools/buildfarm/release/trigger_action.py \
     --action-flavor ${ACTION_FLAVOR}
 # Unset ACTION_FLAVOR to minimize the possibility of rerunning with different graph ids
 unset ACTION_FLAVOR
+# Unset the other variables as well
+unset DECISION_TASK_ID
+unset PROMOTE_TASK_ID
+unset PUSH_TASK_ID
 # This will output the task definition and ask if you want to proceed.
 ```
-
   * The `taskId` of the action task will be the `taskGroupId` of the next graph.
 
 * Announce to release-signoff that the release is live
