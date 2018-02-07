@@ -61,7 +61,7 @@ python tools/buildfarm/release/trigger_action.py \
 unset ACTION_FLAVOR
 # This will output the task definition and ask if you want to proceed.
 ```
-  * The `taskId` of the action task will the `taskGroupId` of the next graph.
+  * The `taskId` of the action task will be the `taskGroupId` of the next graph.
 
 * Update releasewarrior:
     ```sh
@@ -107,7 +107,7 @@ source bin/activate
 #   export DECISION_TASK_ID=...
 #   export PROMOTE_TASK_ID=...
 #   export PUSH_TASK_ID=...
-ACTION_FLAVOR=ship_firefox  # or ship_devedition or ship_fennec
+ACTION_FLAVOR=ship_firefox  # or ship_devedition
 python tools/buildfarm/release/trigger_action.py \
     ${PUSH_TASK_ID+--action-task-id ${PUSH_TASK_ID}} \
     ${DECISION_TASK_ID+--decision-task-id ${DECISION_TASK_ID}} \
@@ -119,7 +119,7 @@ unset ACTION_FLAVOR
 # This will output the task definition and ask if you want to proceed.
 ```
 
-  * The `taskId` of the action task will the `taskGroupId` of the next graph.
+  * The `taskId` of the action task will be the `taskGroupId` of the next graph.
 
 * Announce to release-signoff that the release is live
 * Update releasewarrior:
