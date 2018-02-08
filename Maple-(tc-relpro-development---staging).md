@@ -1,11 +1,11 @@
-Currently, maple is our taskcluster relpro migration area.
+Currently, maple is our taskcluster beta relpro migration area, and birch is our taskcluster RC relpro staging area.
 
 ---
 # Current status
 
 ## Trello
 
-The [Trello board](https://trello.com/b/EGWsGSXT/tc-migration-release-h2-2017) has the latest human tasks. `as of Oct25, We're currently getting Fennec relpro green end-to-end, and land the ready fixed-on-maple fennec tasks in production. Others of us are starting on the Firefox in-tree tasks.
+The [Trello board](https://trello.com/b/EGWsGSXT/tc-migration-release-h1-2018) has the latest human tasks. As of Feb 8, we're working on removing buildbot and buildbot-bridge from releases.
 
 Please feel free to add tasks there if we're missing any!
 
@@ -13,51 +13,33 @@ Please feel free to add tasks there if we're missing any!
 
 ## Dep vs release
 
-Right now, we're set up differently than jamun, in that we're signing with dep scopes. The plan is to fix anything that prevents us from doing an end-to-end staging release with dep signing. If that proves too difficult, we can turn on release signing, and fix staging releases with dep scopes later.
-
-If we proceed with Firefox with dep signing, we'll have to deal with update verify and other mar signature checks.
+Right now, we're set up with release signing, until we remove that as a staging release requirement.
 
 ---
 
-## Scriptworker or encrypted env vars
-
-We're going to try to use beetmover scriptworker + balrog scriptworker instead of continuing to use encrypted env vars in the task definitions.
-
-### beetmover+balrog scriptworker
-
-- balrog scriptworker needs release support
-- beetmover scriptworker needs firefox candidates/cdns support
-- we have to cot-enable *everything* upstream of these tasks. We have balrog+beetmover tasks in the recompression tasks way at the end of the graph -- they'll need to be part of the chain!
-
-This may be more work, but avoids some hacks and is where we want to end up.
-
---
-
-## Known Issues
-- Final verify will fail because Balrog points at production bouncer, and the dev bouncer instance always returns 404s.
--- The former is probably easy to fix (adjust download_domain in https://hg.mozilla.org/projects/maple/file/tip/testing/mozharness/configs/releases/dev_updates_firefox_beta.py), but not worth doing unless dev bouncer actually works.
-
----
 # how-to
 ## Trigger relpro: promote
 
 Launch a new promotion graph using [ship-it dev](https://ship-it-dev.allizom.org/).
 
 1. Click "Ship a new release"
-1. Fennec or Firefox
-1. The version will be displayed [here](https://hg.mozilla.org/projects/maple/file/tip/browser/config/version_display.txt) -- `58.0b6` as of this writing.
+1. Fennec, Devedition, or Firefox
+1. The version will be displayed [here](https://hg.mozilla.org/projects/maple/file/tip/browser/config/version_display.txt) -- `59.0b6` as of this writing.
 1. The branch is `projects/maple`
+1. Choose partials. It's probably easiest to copy prior art here; Aki is unfamiliar with what staging voodoo we use to choose the proper partials.
 1. Enter the maple revision... probably the latest from [here](https://hg.mozilla.org/projects/maple/summary)
 1. Click "Gimme a <product>"
 1. Click "View releases" -> "Submitted"
 1. Click "Ready" and "Do eet"
-1. The new relpro action should be on [treeherder](https://treeherder.mozilla.org/#/jobs?repo=maple) as a new `Relpro` symbol; click it
+1. The new relpro action should be on [treeherder](https://treeherder.mozilla.org/#/jobs?repo=maple). The name should be `promote_PRODUCT` or `promote_PRODUCT_rc` based on the version number.
 1. the taskId is on the lower left. Clicking on it will bring you to the log
-1. pasting the taskid into the url `https://tools.taskcluster.net/groups/TASKID` will bring you to the promotion graph
+1. pasting the taskid into the url `https://tools.taskcluster.net/groups/TASKID` will bring you to the promotion graph. [These bookmarks](https://github.com/mozilla-releng/releasewarrior-2.0/wiki/ReleaseDuty-Day-1-Checklist-and-FAQ#firefox-bookmarks) will probably help a lot!
 
 ## Trigger relpro: push and ship
 
-The `ACTION_FLAVOR` should be one of [these relpro flavors](https://hg.mozilla.org/build/tools/file/25a9fb689a38/buildfarm/release/trigger_action.py#l15)
+2018-02-08: The releaseduty push and ship docs may be more up to date at this point.
+
+The `ACTION_FLAVOR` should be one of [these actions](https://hg.mozilla.org/build/tools/file/default/buildfarm/release/trigger_action.py#l20)
 
 For a standard post-promote action (
 * generally everything but an RC `ship`,
@@ -187,10 +169,3 @@ I haven't tried cinnabar; it's based off a different set of changesets and doesn
 Bookmarks are good for a single branch. I tend to clump all my unlanded patches into a single bookmark, `hg histedit` to edit the patches, and `hg rebase -b BOOKMARK -d maple` to rebase my bookmark against maple. Once the patches look good, I land and move over to git for my patch queue.
 
 ### hg histedit + rebase
-
----
-
-# Future
-
-Random thoughts:
-- Should we switch our [release promotion action properties](https://hg.mozilla.org/projects/maple/file/tip/taskcluster/taskgraph/actions/release_promotion.py#l67) to dashed-words instead of `underscore_words`?
